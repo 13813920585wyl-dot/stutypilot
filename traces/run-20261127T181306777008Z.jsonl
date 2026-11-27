@@ -1,0 +1,2 @@
+{"ts": "2026-11-27T18:13:06.777230+00:00", "run_id": "20261127T181306777008Z", "elapsed_s": 0.0, "step": "kill", "event": "killed", "actions_so_far": 0, "detail": {"reason": "kill switch engaged (STOP file present or STUDYPILOT_STOP=1)"}}
+{"ts": "2026-11-27T18:13:06.779814+00:00", "run_id": "20261127T181306777008Z", "elapsed_s": 0.003, "step": "finish", "event": "killed", "actions_so_far": 0, "detail": {}}

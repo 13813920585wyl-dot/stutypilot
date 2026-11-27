@@ -1,0 +1,5 @@
+# Agentware 2026 submission metadata
+track = "Open Track"
+name = "StudyPilot"
+pitch = "An autonomous study agent that plans your day and drills you on it, then stops — with a kill switch and a receipt for everything it did."
+license = "MIT"
