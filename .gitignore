@@ -3,3 +3,6 @@ __pycache__/
 .env
 STOP
 status.json
+pilot-data/
+demo/pilot-demo-data/
+demo/live-run-data/

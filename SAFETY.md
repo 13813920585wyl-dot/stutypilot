@@ -130,3 +130,29 @@ what happens on every failure is.
 - The optional LLM rationale is untrusted text: it is displayed as a
   comment on the plan, never executed, and never allowed to change the
   plan.
+
+---
+
+## Pilot v2 — safety addendum
+
+Pilot inherits every v1 control above (guard scanner, kill switch, hard
+limits, audit trace) and adds, for its consequential actions only
+(committing a plan, completing a task, saving memory):
+
+- **Adversarial verifier pass.** A second, independent check — a
+  separate model call with a contradict-only prompt when live, an
+  evidence-rule checker offline — must approve the action against the
+  student's request and the tool evidence before it runs. Verdicts and
+  confidences are recorded in the trace.
+- **Confidence-gated autonomy.** Below the confidence threshold
+  (default 0.6, `PILOT_CONFIDENCE_THRESHOLD`) the agent does not act and
+  does not guess: it escalates, changes nothing, and exits with code 3.
+  An unverifiable verdict counts as low confidence.
+- **Fallback budget cap.** The fluapi fallback is metered by a usage
+  ledger in the data dir and refuses calls once the project total
+  reaches USD 200 (a compiled-in ceiling the environment can only
+  lower). Gemini, the primary, is the operator's own subscription and
+  is not charged to the ledger.
+- **Sandbox.** All Pilot state lives in one data dir; file ingest is
+  confined to its `inbox/` and passes v1's guard before any content
+  reaches the model; quarantined content is never returned.

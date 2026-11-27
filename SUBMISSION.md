@@ -71,3 +71,37 @@ the latest submission counts.
   all enforced in code — see `SAFETY.md`.
 - Setup: Python 3.11+, zero dependencies; runs fully offline in the
   default configuration.
+
+---
+
+## v2 draft fields — Pilot (NOT yet submitted; replaces v1 only on the entrant's call)
+
+- **Project name:** Pilot
+- **Track:** Open Track
+- **One-line pitch:** The study assistant that actually gets your study
+  day done: give it a messy request and it plans your evening, drills
+  your weak spots, remembers what matters — and verifies itself before
+  it commits anything.
+- **Project description (2–3 sentences):**
+  Pilot is an LLM-driven study assistant with a deterministic safety
+  core. It runs a plan-act-observe loop over study-scoped tools with
+  persistent memory of the student's courses, weak spots and
+  preferences; before any consequential action an adversarial verifier
+  pass must approve it against the evidence, and low confidence
+  escalates to the student instead of guessing. Model routing is Gemini
+  (`gemini-3-pro-preview`) primary, a fluapi fallback hard-capped at $200 by a
+  usage ledger, and a deterministic offline mode that runs the whole
+  thing for $0 — with the v1 guard scanner, kill switch, hard limits
+  and a full JSONL audit trace throughout.
+- **Demo video (to produce):** one complete study-job run ≤3 min —
+  messy request with a trap note inside the first 20 seconds, an
+  on-camera verifier catch and self-correction, one escalation, and a
+  mid-run kill-switch stop. Scenario script and offline transcript:
+  `demo/pilot_demo.py`, `demo/pilot-demo-transcript.md`.
+- **Tests / eval:** 41 unit tests pass (25 v1 + 16 Pilot); labelled
+  eval 8/8 (`evals/pilot-eval-results.md`); live fluapi smoke run: 6
+  calls, 4,712 tokens, est. $0.14 of the $200 cap, verifier caught a
+  real plan-budget error (trace in `demo/live-run-data/`).
+- **Partner challenges — opt-ins:** unchanged from v1: **none** (Treg /
+  Cyberwave / Graphify / Last Ten Minutes all remain DO NOT OPT IN, for
+  the same reasons).
