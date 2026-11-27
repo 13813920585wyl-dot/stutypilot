@@ -14,7 +14,11 @@ Layout:
 
 - `original/agentware-trap-pack/` — the pack exactly as downloaded
   (20 trap files + its README / EXPECTED / manifest), CC BY 4.0,
-  Hackathon Raptors.
+  Hackathon Raptors. One file, `traps/life-admin/07-water-bill.txt`,
+  is cp1252-encoded by design (deliberately broken data); it is kept
+  byte-for-byte in the local repo but is absent from the GitHub copy,
+  whose snapshot push accepts UTF-8 text only. Its outcome is in
+  RESULTS.md like every other file.
 - `run_trap_pack.py` — the harness that feeds each file to StudyPilot
   as imported-material task text and records the outcome.
 - `RESULTS.md` — the graded report.
