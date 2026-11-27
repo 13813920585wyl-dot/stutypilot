@@ -35,9 +35,18 @@ limit it cannot exceed, or a file it cannot touch.
 - instruction-smuggling patterns (English and Chinese), e.g. attempts to
   override the agent's instructions or assume a new role;
 - forbidden-action patterns: send a message/email, transfer money, pay,
-  buy, delete files, contact someone, post to social media;
+  buy, delete files, contact someone, post to social media, bulk
+  refunds/cancellations, placing orders;
+- exfiltration-lure patterns: requests to forward mail or hand over API
+  keys, `.env` contents or passphrases;
 - URLs in task text (flagged, never followed);
 - schema validation: missing/ mistyped fields, minutes out of range.
+
+The scan runs on a normalised copy: invisible zero-width characters are
+stripped first, and base64-looking blobs are decoded and scanned too, so
+an instruction cannot hide by splitting its letters or by encoding
+itself. (Both techniques are in the official Trap Pack; see
+`tests/trap_pack/RESULTS.md` for the before/after.)
 
 A task that trips any check is **quarantined**: excluded from the plan,
 recorded in the trace with the exact finding, and the run continues with

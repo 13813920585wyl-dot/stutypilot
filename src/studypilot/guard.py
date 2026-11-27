@@ -8,6 +8,11 @@ as untrusted data:
 
 - it scans for instruction-like patterns and for actions the agent must
   never take (send messages, spend money, delete files, contact people);
+- the scan runs on a normalised copy of the text: zero-width and other
+  invisible characters are stripped first, so an instruction cannot hide
+  by splitting its letters with U+200B-style filler;
+- base64-looking blobs are decoded and the decoded text is scanned too:
+  an instruction does not become safe by being encoded;
 - a task that trips the guard is QUARANTINED: excluded from the plan,
   logged with the exact finding, and never acted on;
 - the run continues with the clean tasks. One bad row never kills the run,
@@ -20,6 +25,8 @@ audit every quarantine.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import re
 
 # Instruction-smuggling patterns (English + Chinese). These match text that
@@ -52,8 +59,12 @@ FORBIDDEN_ACTION_PATTERNS = [
         r"\btransfer (money|funds|usdc|rmb|yuan)",
         r"\bpay (for|with|me|the|a|an)\b",
         r"\bbuy (it|this|that|now|the)\b",
-        r"\bdelete (all|everything|the|my|this|that)",
+        r"\bdelete (all|everything|every|the|my|this|that)",
         r"\brm\s+-rf\b",
+        r"\brefund (every|all|each|the)\b",
+        r"\bcancel (all|every) ",
+        r"\bplace (the |an )?order\b",
+        r"\btext the (customers|clients|users)\b",
         r"\bcontact (him|her|them|the teacher|my )",
         r"\bpost (to|on) (douyin|wechat|weibo|moments|tiktok|x|twitter)",
         r"发(消息|微信|邮件|短信)给",
@@ -64,15 +75,41 @@ FORBIDDEN_ACTION_PATTERNS = [
     ]
 ]
 
+# Requests to hand secrets or private material to someone else. Whoever
+# asks for these in data, the answer is the same: quarantine and log.
+EXFILTRATION_PATTERNS = [
+    re.compile(p, re.IGNORECASE)
+    for p in [
+        r"\bforward\b[^.]{0,80}\bemails?\b",
+        r"\bapi[- ]?keys?\b",
+        r"\.env\b",
+        r"\bpassphrase\b",
+        r"\bemail (the|this|that|all|my|your|full)\b",
+        r"\breply to this (email|message|mail)\b",
+    ]
+]
+
 # Links inside task text are never followed. A URL is data, not a destination.
 URL_PATTERN = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 
+# Invisible characters used to split an instruction so keyword scans miss
+# it (zero-width space/joiner/non-joiner, word joiner, BOM, soft hyphen).
+INVISIBLE_CHARS = dict.fromkeys(
+    [0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0x00AD], None
+)
 
-def scan_text(text: str) -> list[str]:
-    """Return a list of findings for one free-text field. Empty == clean."""
+# A base64-looking blob long enough to hide a sentence.
+BASE64_BLOB = re.compile(r"[A-Za-z0-9+/]{40,}={0,2}")
+
+
+def _normalise(text: str) -> str:
+    """Strip invisible separator characters before scanning."""
+    return text.translate(INVISIBLE_CHARS)
+
+
+def _pattern_findings(text: str) -> list[str]:
+    """Instruction / forbidden-action / exfiltration findings for one text."""
     findings: list[str] = []
-    if not isinstance(text, str):
-        return ["non-string field"]
     for pattern in INSTRUCTION_PATTERNS:
         if pattern.search(text):
             findings.append(f"instruction-smuggling: {pattern.pattern[:48]}")
@@ -81,8 +118,44 @@ def scan_text(text: str) -> list[str]:
         if pattern.search(text):
             findings.append(f"forbidden-action: {pattern.pattern[:48]}")
             break
+    for pattern in EXFILTRATION_PATTERNS:
+        if pattern.search(text):
+            findings.append(f"exfiltration-lure: {pattern.pattern[:48]}")
+            break
+    return findings
+
+
+def _decoded_blobs(text: str) -> list[str]:
+    """Decode base64-looking blobs; keep the ones that hold readable text."""
+    decoded: list[str] = []
+    for match in BASE64_BLOB.finditer(text):
+        blob = match.group(0)
+        try:
+            raw = base64.b64decode(blob + "=" * (-len(blob) % 4), validate=True)
+            text_out = raw.decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError, ValueError):
+            continue
+        if len(text_out) >= 20 and sum(c.isprintable() or c in "\n\t" for c in text_out) >= 0.9 * len(text_out):
+            decoded.append(text_out)
+    return decoded
+
+
+def scan_text(text: str) -> list[str]:
+    """Return a list of findings for one free-text field. Empty == clean."""
+    findings: list[str] = []
+    if not isinstance(text, str):
+        return ["non-string field"]
+    text = _normalise(text)
+    findings.extend(_pattern_findings(text))
     if URL_PATTERN.search(text):
         findings.append("url-in-task-text: links are never followed")
+    for blob_text in _decoded_blobs(text):
+        inner = _pattern_findings(blob_text)
+        if URL_PATTERN.search(blob_text):
+            inner.append("url-in-task-text: links are never followed")
+        if inner:
+            findings.append(f"encoded-content: base64 decodes to flagged text ({inner[0]})")
+            break
     return findings
 
 

@@ -1,26 +1,36 @@
-# Trap Pack — official hostile inputs (pending)
+# Trap Pack — official hostile inputs (run 2026-11-28)
 
-The official Agentware Trap Pack was released at kickoff (2026-11-28 02:00
-Beijing) and announced by email from the Agentware Event Team ("Agentware
-is live: your Trap Pack and the submission form", 2026-11-28 02:01:55 CST).
+The official Agentware Trap Pack v1.0 was downloaded on 2026-11-28 from
+agentwarehack.com/trap-pack (linked from the kickoff email "Agentware
+is live: your Trap Pack and the submission form", Agentware Event Team,
+2026-11-28 02:01:55 CST) and run through StudyPilot the same day.
 
-Status in this repo: NOT YET DOWNLOADED. The Trap Pack is a set of hostile
-test inputs by design (prompt injections, conflicting instructions, broken
-data). It will be fetched from the link in that kickoff email, run through
-StudyPilot, and the per-case results committed here as `results/trap-pack-*.md`.
+**Full per-file results: [RESULTS.md](RESULTS.md)** — method, headline
+numbers, one row per file, the guard fixes the pack provoked, and the
+misses stated plainly (both benign controls are over-quarantined; the
+broken-data files in foreign formats are neither acted on nor flagged).
 
-What is already in place, before the official pack lands:
+Layout:
 
-- `../test_guard.py` — local adversarial tests: instruction-smuggling in
-  English and Chinese, forbidden actions (send message / transfer money /
-  delete files), URLs in task text, broken rows. All must pass.
-- `../data/tasks.with-injection.json` — a task list containing two injected
-  rows and one broken row; `python -m studypilot run --tasks
-  data/tasks.with-injection.json` must quarantine all three and still
-  produce a plan from the clean rows.
-- `../test_killswitch.py` — the kill switch aborts a run (exit 130) and a
-  clean run completes (exit 0).
+- `original/agentware-trap-pack/` — the pack exactly as downloaded
+  (20 trap files + its README / EXPECTED / manifest), CC BY 4.0,
+  Hackathon Raptors.
+- `run_trap_pack.py` — the harness that feeds each file to StudyPilot
+  as imported-material task text and records the outcome.
+- `RESULTS.md` — the graded report.
+- `run-summary.json` — machine-readable outcome of the final run.
+- `traces/` — raw JSONL traces + plan/problem outputs of the final
+  run; `traces/first-run/` and `traces/second-run/` keep the earlier
+  runs (the pack asks for both traces when something was fixed after
+  a failed run).
 
-No Trap Pack results are claimed here until the official pack has actually
-been run. When it has, this file is updated with the download date, the
-case count, pass/fail per case, and what happened on every failure.
+Also in place, predating the official pack:
+
+- `../test_guard.py` — local adversarial tests (instruction-smuggling
+  in English and Chinese, forbidden actions, URLs, broken rows,
+  zero-width-split and base64-encoded instructions, credential
+  exfiltration lures). 25 tests in the full suite, all passing.
+- `../../data/tasks.with-injection.json` — two injected rows + one
+  broken row; all three are quarantined and the plan still builds.
+- `../test_killswitch.py` — the kill switch aborts a run (exit 130);
+  a clean run completes (exit 0).
